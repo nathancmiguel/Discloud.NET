@@ -53,4 +53,7 @@ public interface IDiscloudClient
 
     /// <summary>Gets the operations on teams and their members.</summary>
     ITeamsClient Teams { get; }
+
+    /// <summary>Gets the operations on the files of the CDN add-on.</summary>
+    ICdnClient Cdn { get; }
 }

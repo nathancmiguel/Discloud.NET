@@ -8,7 +8,7 @@ hand-written HTTP requests, authentication headers, JSON handling or error parsi
 ## Features
 
 - **Complete API coverage**: applications, moderators, team apps, file explorer, subdomains, custom domains,
-  snapshots, environment variables, projects, managed databases and teams. See the [API reference](#api-reference).
+  snapshots, environment variables, projects, managed databases, teams and CDN. See the [API reference](#api-reference).
 - **Strongly typed**: immutable `record` DTOs, nullable annotations, typed values for roles, permissions, engines
   and locales.
 - **Async throughout**: every method is `async`, ends in `Async` and accepts a `CancellationToken`.
@@ -203,6 +203,16 @@ foreach (TeamApp teamApp in await discloud.TeamApps.ListAsync())
 await discloud.TeamApps.RestartAsync("1745287471226");
 ```
 
+### CDN
+
+```csharp
+using var file = File.OpenRead("logo.png");
+CdnUploadResponse uploaded = await discloud.Cdn.UploadAsync("images/logo.png", file, contentType: "image/png");
+Console.WriteLine(uploaded.Url);
+```
+
+Files larger than about 100 MB use `StartMultipartUploadAsync`, `UploadPartAsync` and `CompleteMultipartUploadAsync`.
+
 ### File explorer
 
 ```csharp
@@ -385,7 +395,7 @@ Exceptions never contain the token or raw response bodies (which may hold secret
 
 ## API reference
 
-Every operation of [`openapi/openapi.yaml`](openapi/openapi.yaml) maps to one SDK method. Operations accepting the
+Every REST operation of [`openapi/openapi.yaml`](openapi/openapi.yaml) maps to one SDK method. Operations accepting the
 special `all` identifier have a separate `…All…` method.
 
 ### User — `discloud.User`
@@ -537,10 +547,28 @@ special `all` identifier have a separate `…All…` method.
 | removeTeamMember | `DELETE /teams/{teamID}/members/{memberUserID}` | `RemoveMemberAsync(teamId, userId)` |
 | leaveTeam | `POST /teams/{teamID}/leave` | `LeaveAsync(teamId)` |
 
+### CDN — `discloud.Cdn`
+
+| Operation | HTTP | Method |
+| --- | --- | --- |
+| getCdnUsage | `GET /cdn/usage` | `GetUsageAsync()` |
+| listCdn | `GET /cdn/list` | `ListAsync(prefix?, maxKeys?, continuationToken?)` |
+| headCdnFile | `GET /cdn/file` | `GetFileAsync(path)` |
+| deleteCdnFile | `DELETE /cdn/file` | `DeleteFileAsync(path)` |
+| uploadCdnFile | `PUT /cdn/upload` | `UploadAsync(path, content, size?, upsert?, contentType?)` |
+| createCdnFolder | `POST /cdn/folder` | `CreateFolderAsync(path)` |
+| deleteCdnFolder | `DELETE /cdn/folder` | `DeleteFolderAsync(prefix)` |
+| createCdnMultipart | `POST /cdn/multipart` | `StartMultipartUploadAsync(request)` |
+| uploadCdnMultipartPart | `PUT /cdn/multipart/{uploadId}/parts/{partNumber}` | `UploadPartAsync(uploadId, partNumber, content, size?)` |
+| completeCdnMultipart | `POST /cdn/multipart/{uploadId}/complete` | `CompleteMultipartUploadAsync(uploadId, parts?)` |
+
 ## Known limitations
 
 These follow from the API contract in `openapi/openapi.yaml`:
 
+- The WebSocket routes (`/ws/upload` and `/ws/app/{appID}/commit`) are not implemented. Use `Apps.UploadAsync` and
+  `Apps.CommitAsync`.
+- `AppModerators` calls `/app/{appID}/team`, which the current contract no longer lists.
 - A few objects have no documented schema and are exposed as raw `JsonElement`: `ProjectDetails.Team`,
   `Database.Permissions`, `SnapshotListResponse.Backups` items and `DiscloudApiException.ErrorData`.
 - The API contract documents that a successful commit may time out without returning a response; raise

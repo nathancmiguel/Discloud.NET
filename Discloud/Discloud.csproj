@@ -12,9 +12,9 @@
   <PropertyGroup>
     <IsPackable>true</IsPackable>
     <PackageId>Discloud.Net</PackageId>
-    <Version>1.0.0</Version>
+    <Version>2.0.1</Version>
     <Title>Discloud.Net</Title>
-    <Description>A strongly typed, asynchronous .NET client for the Discloud API (v2): applications, moderators, file explorer, domains, snapshots, environment variables, projects, managed databases and teams. Supports dependency injection, IHttpClientFactory and appsettings.json configuration.</Description>
+    <Description>A strongly typed, asynchronous .NET client for the Discloud API (v2): applications, moderators, file explorer, domains, snapshots, environment variables, projects, managed databases, teams and CDN. Supports dependency injection, IHttpClientFactory and appsettings.json configuration.</Description>
     <PackageTags>discloud;api;client;sdk;hosting;discord;bot</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageReleaseNotes>See https://github.com/nathancmiguel/Discloud.NET/releases</PackageReleaseNotes>

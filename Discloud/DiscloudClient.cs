@@ -63,7 +63,7 @@ public sealed class DiscloudClient : IDiscloudClient, IDisposable
         _ownedHttpClient = new HttpClient(handler, disposeHandler: true) { Timeout = options.Timeout };
 
         var connection = new DiscloudConnection(_ownedHttpClient, options);
-        (User, Apps, AppModerators, TeamApps, Explorer, Subdomains, CustomDomains, Snapshots, EnvironmentVariables, Projects, Databases, Teams) =
+        (User, Apps, AppModerators, TeamApps, Explorer, Subdomains, CustomDomains, Snapshots, EnvironmentVariables, Projects, Databases, Teams, Cdn) =
             CreateClients(connection);
     }
 
@@ -87,7 +87,7 @@ public sealed class DiscloudClient : IDiscloudClient, IDisposable
         DiscloudClientOptionsValidator.ThrowIfInvalid(value, nameof(options));
 
         var connection = new DiscloudConnection(httpClient, value);
-        (User, Apps, AppModerators, TeamApps, Explorer, Subdomains, CustomDomains, Snapshots, EnvironmentVariables, Projects, Databases, Teams) =
+        (User, Apps, AppModerators, TeamApps, Explorer, Subdomains, CustomDomains, Snapshots, EnvironmentVariables, Projects, Databases, Teams, Cdn) =
             CreateClients(connection);
     }
 
@@ -127,6 +127,9 @@ public sealed class DiscloudClient : IDiscloudClient, IDisposable
     /// <inheritdoc/>
     public ITeamsClient Teams { get; }
 
+    /// <inheritdoc/>
+    public ICdnClient Cdn { get; }
+
     /// <summary>
     /// Disposes the <see cref="HttpClient"/> created by this client, if any. An <see cref="HttpClient"/> passed to the
     /// constructor is left untouched.
@@ -134,7 +137,7 @@ public sealed class DiscloudClient : IDiscloudClient, IDisposable
     public void Dispose() => _ownedHttpClient?.Dispose();
 
     private static (IUserClient, IAppsClient, IAppModeratorsClient, ITeamAppsClient, IExplorerClient, ISubdomainsClient,
-        ICustomDomainsClient, ISnapshotsClient, IEnvironmentVariablesClient, IProjectsClient, IDatabasesClient, ITeamsClient)
+        ICustomDomainsClient, ISnapshotsClient, IEnvironmentVariablesClient, IProjectsClient, IDatabasesClient, ITeamsClient, ICdnClient)
         CreateClients(DiscloudConnection connection)
         => (new UserClient(connection),
             new AppsClient(connection),
@@ -147,5 +150,6 @@ public sealed class DiscloudClient : IDiscloudClient, IDisposable
             new EnvironmentVariablesClient(connection),
             new ProjectsClient(connection),
             new DatabasesClient(connection),
-            new TeamsClient(connection));
+            new TeamsClient(connection),
+            new CdnClient(connection));
 }

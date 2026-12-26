@@ -5,7 +5,7 @@ using Discloud.Tests.Infrastructure;
 namespace Discloud.Tests;
 
 /// <summary>
-/// One case per OpenAPI operation (97 in total). Each case checks the HTTP method, the route and query string, the
+/// One case per REST operation of the OpenAPI contract. Each case checks the HTTP method, the route and query string, the
 /// JSON request body, authentication, and that the documented response shape is deserialized without error.
 /// </summary>
 public sealed class EndpointCoverageTests
@@ -160,6 +160,18 @@ public sealed class EndpointCoverageTests
         new Endpoint("updateTeamMember", c => c.Teams.UpdateMemberAsync("t1", "u1", TeamRole.Admin), "PATCH", "/v2/teams/t1/members/u1", """{"role":"admin"}""", """{"status":"ok","data":{"userID":"u1","role":"admin"}}"""),
         new Endpoint("removeTeamMember", c => c.Teams.RemoveMemberAsync("t1", "u1"), "DELETE", "/v2/teams/t1/members/u1", null, Ok),
         new Endpoint("leaveTeam", c => c.Teams.LeaveAsync("t1"), "POST", "/v2/teams/t1/leave", null, Ok),
+
+        // CDN
+        new Endpoint("getCdnUsage", c => c.Cdn.GetUsageAsync(), "GET", "/v2/cdn/usage", null, """{"status":"ok"}"""),
+        new Endpoint("listCdn", c => c.Cdn.ListAsync("images/", 10, "t"), "GET", "/v2/cdn/list?prefix=images%2F&maxKeys=10&continuationToken=t", null, """{"status":"ok","files":[{"path":"a","size":1}],"folders":[{"path":"b/"}]}"""),
+        new Endpoint("headCdnFile", c => c.Cdn.GetFileAsync("images/a.png"), "GET", "/v2/cdn/file?path=images%2Fa.png", null, """{"status":"ok"}"""),
+        new Endpoint("deleteCdnFile", c => c.Cdn.DeleteFileAsync("images/a.png"), "DELETE", "/v2/cdn/file?path=images%2Fa.png", null, """{"status":"ok"}"""),
+        new Endpoint("uploadCdnFile", c => c.Cdn.UploadAsync("images/a.png", new MemoryStream([1, 2, 3]), upsert: false), "PUT", "/v2/cdn/upload?path=images%2Fa.png&size=3&upsert=false", null, """{"status":"ok"}"""),
+        new Endpoint("createCdnFolder", c => c.Cdn.CreateFolderAsync("images"), "POST", "/v2/cdn/folder", """{"path":"images"}""", """{"status":"ok"}"""),
+        new Endpoint("deleteCdnFolder", c => c.Cdn.DeleteFolderAsync("images/"), "DELETE", "/v2/cdn/folder?prefix=images%2F", null, """{"status":"ok"}"""),
+        new Endpoint("createCdnMultipart", c => c.Cdn.StartMultipartUploadAsync(new CdnMultipartUploadRequest { Path = "v.mp4", Size = 9 }), "POST", "/v2/cdn/multipart", """{"path":"v.mp4","size":9}""", """{"status":"ok"}"""),
+        new Endpoint("uploadCdnMultipartPart", c => c.Cdn.UploadPartAsync("mp_1", 1, new MemoryStream([1, 2])), "PUT", "/v2/cdn/multipart/mp_1/parts/1?size=2", null, """{"status":"ok"}"""),
+        new Endpoint("completeCdnMultipart", c => c.Cdn.CompleteMultipartUploadAsync("mp_1", [new CdnPart { PartNumber = 1, ETag = "e" }]), "POST", "/v2/cdn/multipart/mp_1/complete", """{"parts":[{"partNumber":1,"etag":"e"}]}""", """{"status":"ok"}"""),
     ];
 
     [Theory]
@@ -203,8 +215,13 @@ public sealed class EndpointCoverageTests
             .Select(row => ((Endpoint)row.Data).OperationId.Split(' ')[0])
             .ToHashSet();
 
-        Assert.Equal(97, operationIds.Count);
-        Assert.Empty(operationIds.Except(covered));
-        Assert.Empty(covered.Except(operationIds));
+        // Not implemented: the WebSocket variants of upload and commit (their HTTP equivalents are covered).
+        string[] webSocketOnly = ["wsUploadApplication", "wsCommitAppChanges"];
+        // Still shipped by the SDK, but no longer listed in the contract.
+        string[] undocumented = ["getAppModerators", "addAppModerator", "editAppModerator", "removeAppModerator"];
+
+        Assert.Equal(105, operationIds.Count);
+        Assert.Empty(operationIds.Except(covered).Except(webSocketOnly));
+        Assert.Empty(covered.Except(operationIds).Except(undocumented));
     }
 }
